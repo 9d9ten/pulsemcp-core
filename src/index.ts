@@ -1,3 +1,4 @@
+import { LogLevel, TaskStatus, type EventCallback } from "./types.js";
 export * from "./types.js";
 
 // --- Result helpers ---
@@ -22,7 +23,7 @@ export async function withTimeout<T>(
   promise: Promise<T>,
   ms: number
 ): Promise<T> {
-  let timeout: NodeJS.Timeout;
+  let timeout: ReturnType<typeof setTimeout>;
   const timeoutPromise = new Promise<never>((_, reject) => {
     timeout = setTimeout(() => reject(new Error(`Timeout after ${ms}ms`)), ms);
   });
@@ -60,9 +61,9 @@ export function generateId(prefix = "pulse"): string {
 
 // --- EventEmitter ---
 export class EventEmitter {
-  private listeners = new Map<string, Set<EventCallback>>();
+  private listeners = new Map<string, Set<(data: unknown) => void>>();
 
-  on(event: string, callback: EventCallback): () => void {
+  on(event: string, callback: (data: unknown) => void): () => void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
@@ -70,7 +71,7 @@ export class EventEmitter {
     return () => this.off(event, callback);
   }
 
-  off(event: string, callback: EventCallback): void {
+  off(event: string, callback: (data: unknown) => void): void {
     this.listeners.get(event)?.delete(callback);
   }
 
@@ -97,22 +98,22 @@ export function createTask<T = unknown>(
 
 // --- Logger ---
 export class DefaultLogger {
-  constructor(private level: import("./types.js").LogLevel = "info") {}
+  constructor(private level: LogLevel = LogLevel.Info) {}
 
   debug(msg: string, ...args: unknown[]): void {
-    if (this.shouldLog("debug")) console.debug(`[debug] ${msg}`, ...args);
+    if (this.shouldLog(LogLevel.Debug)) console.debug(`[debug] ${msg}`, ...args);
   }
 
   info(msg: string, ...args: unknown[]): void {
-    if (this.shouldLog("info")) console.info(`[info] ${msg}`, ...args);
+    if (this.shouldLog(LogLevel.Info)) console.info(`[info] ${msg}`, ...args);
   }
 
   warn(msg: string, ...args: unknown[]): void {
-    if (this.shouldLog("warn")) console.warn(`[warn] ${msg}`, ...args);
+    if (this.shouldLog(LogLevel.Warn)) console.warn(`[warn] ${msg}`, ...args);
   }
 
   error(msg: string, ...args: unknown[]): void {
-    if (this.shouldLog("error")) console.error(`[error] ${msg}`, ...args);
+    if (this.shouldLog(LogLevel.Error)) console.error(`[error] ${msg}`, ...args);
   }
 
   private shouldLog(level: string): boolean {
